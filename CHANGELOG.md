@@ -1,5 +1,11 @@
 # Changelog
 
+## 8.7.0
+
+### Minor Changes
+
+- Inject the client into Web Workers the page starts, with webpack versions that provide the `additionalEntries` hook. (by [@alexander-akait](https://github.com/alexander-akait) in [#2518](https://github.com/webpack/webpack-dev-middleware/pull/2518))
+
 ## 8.6.3
 
 ### Patch Changes
