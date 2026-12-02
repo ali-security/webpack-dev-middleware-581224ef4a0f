@@ -136,14 +136,45 @@ function getFilenameFromUrl(context, url, extra = {}) {
         return;
       }
 
+      // What is left of the request once the `publicPath` prefix is off, and
+      // what gets joined onto the output root.
+      const relativePathname = pathname.slice(publicPathPathname.length);
+
+      // A `..` in that remainder walks out of the output root, and the guard
+      // above catches almost none of them: it tests the *normalized* whole
+      // pathname, where `/public/../secret` has become `secret` with no `..`
+      // segment left to match, and `/assets../secret` never had a `..` segment
+      // to begin with — it is a sibling that merely shares the prefix, which a
+      // `publicPath` with no trailing slash makes possible. So the remainder is
+      // checked on its own, before it is joined onto anything.
+      if (UP_PATH_REGEXP.test(path.normalize(`./${relativePathname}`))) {
+        // eslint-disable-next-line no-param-reassign
+        extra.errorCode = 403;
+
+        return;
+      }
+
       // Strip the `pathname` property from the `publicPath` option from the start of requested url
       // `/complex/foo.js` => `foo.js`
       // and add outputPath
       // `foo.js` => `/home/user/my-project/dist/foo.js`
-      filename = path.join(
-        outputPath,
-        pathname.slice(publicPathPathname.length)
-      );
+      filename = path.join(outputPath, relativePathname);
+
+      // Backstop: the resolved filename must stay within `outputPath`. The
+      // remainder guard above already refuses any `..` segment, so this only
+      // fires if something else lets the joined path escape the output root.
+      const relative = path.relative(outputPath, filename);
+
+      if (
+        relative === ".." ||
+        relative.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relative)
+      ) {
+        // eslint-disable-next-line no-param-reassign
+        extra.errorCode = 403;
+
+        return;
+      }
 
       try {
         // eslint-disable-next-line no-param-reassign
